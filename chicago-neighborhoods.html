@@ -1,0 +1,619 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chicago Neighborhoods Data Explorer</title>
+    <link href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@300;400;600;800&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --primary-bg: #0a0a0a;
+            --secondary-bg: #1a1a1a;
+            --accent-cyan: #00d4ff;
+            --accent-yellow: #ffd700;
+            --accent-coral: #ff6b6b;
+            --accent-green: #4ecdc4;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0a0;
+            --border-color: #333;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Libre Franklin', sans-serif;
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+
+        .hero {
+            padding: 60px 40px 40px;
+            background: linear-gradient(135deg, #1a1a1a 0%, #0a0a0a 100%);
+            border-bottom: 3px solid var(--accent-cyan);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 600px;
+            height: 600px;
+            background: radial-gradient(circle, rgba(0, 212, 255, 0.1) 0%, transparent 70%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.3; }
+            50% { transform: scale(1.2); opacity: 0.15; }
+        }
+
+        .hero h1 {
+            font-size: clamp(2.5rem, 6vw, 5rem);
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            margin-bottom: 10px;
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 .city-name {
+            color: var(--accent-cyan);
+            text-transform: uppercase;
+        }
+
+        .hero .subtitle {
+            font-family: 'Courier Prime', monospace;
+            font-size: 1rem;
+            color: var(--text-secondary);
+            letter-spacing: 0.05em;
+            position: relative;
+            z-index: 1;
+        }
+
+        .controls {
+            padding: 30px 40px;
+            background: var(--secondary-bg);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .control-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .control-group label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            font-weight: 600;
+        }
+
+        select, input[type="range"] {
+            background: var(--primary-bg);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            padding: 10px 15px;
+            border-radius: 4px;
+            font-family: 'Libre Franklin', sans-serif;
+            font-size: 0.95rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        select:hover, select:focus {
+            border-color: var(--accent-cyan);
+            outline: none;
+        }
+
+        input[type="range"] {
+            width: 200px;
+            height: 6px;
+            padding: 0;
+            appearance: none;
+            background: var(--border-color);
+            border: none;
+            border-radius: 3px;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            background: var(--accent-cyan);
+            cursor: pointer;
+            border-radius: 50%;
+            transition: all 0.2s ease;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            background: var(--accent-yellow);
+        }
+
+        .stats-bar {
+            padding: 20px 40px;
+            background: var(--primary-bg);
+            display: flex;
+            justify-content: space-around;
+            flex-wrap: wrap;
+            gap: 30px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2rem;
+            font-weight: 800;
+            color: var(--accent-cyan);
+            font-family: 'Courier Prime', monospace;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            color: var(--text-secondary);
+            margin-top: 5px;
+        }
+
+        .content {
+            padding: 40px;
+            max-width: 1600px;
+            margin: 0 auto;
+        }
+
+        .neighborhood-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 25px;
+            margin-bottom: 40px;
+        }
+
+        .neighborhood-card {
+            background: var(--secondary-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 25px;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            position: relative;
+            overflow: hidden;
+            animation: fadeInUp 0.6s ease-out backwards;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .neighborhood-card:hover {
+            transform: translateY(-5px);
+            border-color: var(--accent-cyan);
+            box-shadow: 0 10px 30px rgba(0, 212, 255, 0.2);
+        }
+
+        .neighborhood-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 4px;
+            background: linear-gradient(90deg, var(--accent-cyan), var(--accent-green));
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .neighborhood-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 20px;
+        }
+
+        .neighborhood-name {
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+            line-height: 1.2;
+        }
+
+        .rank-badge {
+            background: var(--accent-cyan);
+            color: var(--primary-bg);
+            font-weight: 700;
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-family: 'Courier Prime', monospace;
+        }
+
+        .metric {
+            margin: 15px 0;
+        }
+
+        .metric-label {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+            font-size: 0.85rem;
+        }
+
+        .metric-name {
+            color: var(--text-secondary);
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-size: 0.75rem;
+        }
+
+        .metric-value {
+            color: var(--text-primary);
+            font-weight: 700;
+            font-family: 'Courier Prime', monospace;
+        }
+
+        .metric-bar {
+            height: 8px;
+            background: var(--border-color);
+            border-radius: 4px;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .metric-fill {
+            height: 100%;
+            border-radius: 4px;
+            transition: width 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .metric-fill.rent { background: linear-gradient(90deg, var(--accent-coral), var(--accent-yellow)); }
+        .metric-fill.walk { background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan)); }
+        .metric-fill.bike { background: linear-gradient(90deg, var(--accent-yellow), var(--accent-green)); }
+        .metric-fill.transit { background: linear-gradient(90deg, var(--accent-cyan), #8b5cf6); }
+        .metric-fill.downtown { background: linear-gradient(90deg, #ff6b6b, var(--accent-coral)); }
+
+        .no-results {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--text-secondary);
+        }
+
+        .no-results h2 {
+            font-size: 2rem;
+            margin-bottom: 15px;
+            color: var(--text-primary);
+        }
+
+        @media (max-width: 768px) {
+            .hero {
+                padding: 40px 20px 30px;
+            }
+
+            .controls {
+                padding: 20px;
+                gap: 15px;
+            }
+
+            .content {
+                padding: 20px;
+            }
+
+            .neighborhood-grid {
+                grid-template-columns: 1fr;
+            }
+
+            input[type="range"] {
+                width: 150px;
+            }
+
+            .stats-bar {
+                padding: 15px 20px;
+                gap: 20px;
+            }
+
+            .stat-value {
+                font-size: 1.5rem;
+            }
+        }
+
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-bottom: 30px;
+            padding: 20px;
+            background: var(--secondary-bg);
+            border-radius: 8px;
+            border: 1px solid var(--border-color);
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 8px;
+            border-radius: 4px;
+        }
+
+        .legend-label {
+            font-size: 0.85rem;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body>
+    <div class="hero">
+        <h1><span class="city-name">Chicago</span> Neighborhoods</h1>
+        <p class="subtitle">DATA-DRIVEN LIVING // EXPLORE // COMPARE // DECIDE</p>
+    </div>
+
+    <div class="controls">
+        <div class="control-group">
+            <label for="sortBy">Sort By</label>
+            <select id="sortBy">
+                <option value="rent">Avg Rent (Low to High)</option>
+                <option value="rent-desc">Avg Rent (High to Low)</option>
+                <option value="walk">Walk Score</option>
+                <option value="bike">Bike Score</option>
+                <option value="transit">Transit Score</option>
+                <option value="downtown">Access to Downtown</option>
+                <option value="overall">Overall Score</option>
+            </select>
+        </div>
+
+        <div class="control-group">
+            <label for="maxRent">Max Rent: $<span id="maxRentValue">5000</span></label>
+            <input type="range" id="maxRent" min="800" max="5000" step="100" value="5000">
+        </div>
+
+        <div class="control-group">
+            <label for="minWalk">Min Walk Score: <span id="minWalkValue">0</span></label>
+            <input type="range" id="minWalk" min="0" max="100" step="5" value="0">
+        </div>
+    </div>
+
+    <div class="stats-bar">
+        <div class="stat">
+            <div class="stat-value" id="totalNeighborhoods">0</div>
+            <div class="stat-label">Neighborhoods</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="avgRent">$0</div>
+            <div class="stat-label">Avg Rent</div>
+        </div>
+        <div class="stat">
+            <div class="stat-value" id="avgWalk">0</div>
+            <div class="stat-label">Avg Walk Score</div>
+        </div>
+    </div>
+
+    <div class="content">
+        <div class="legend">
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, var(--accent-coral), var(--accent-yellow));"></div>
+                <span class="legend-label">Rent Price</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, var(--accent-green), var(--accent-cyan));"></div>
+                <span class="legend-label">Walk Score</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, var(--accent-yellow), var(--accent-green));"></div>
+                <span class="legend-label">Bike Score</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, var(--accent-cyan), #8b5cf6);"></div>
+                <span class="legend-label">Transit Score</span>
+            </div>
+            <div class="legend-item">
+                <div class="legend-color" style="background: linear-gradient(90deg, #ff6b6b, var(--accent-coral));"></div>
+                <span class="legend-label">Downtown Access</span>
+            </div>
+        </div>
+
+        <div class="neighborhood-grid" id="neighborhoodGrid"></div>
+    </div>
+
+    <script>
+        // Sample Chicago neighborhood data
+        const neighborhoods = [
+            { name: "Lincoln Park", rent: 2400, walk: 94, bike: 85, transit: 82, downtown: 8 },
+            { name: "Lakeview", rent: 2100, walk: 92, bike: 83, transit: 80, downtown: 7 },
+            { name: "Wicker Park", rent: 2300, walk: 96, bike: 90, transit: 85, downtown: 9 },
+            { name: "Logan Square", rent: 1800, walk: 88, bike: 87, transit: 75, downtown: 12 },
+            { name: "River North", rent: 2800, walk: 97, bike: 82, transit: 88, downtown: 5 },
+            { name: "West Loop", rent: 2900, walk: 95, bike: 84, transit: 86, downtown: 4 },
+            { name: "Gold Coast", rent: 3200, walk: 93, bike: 80, transit: 84, downtown: 6 },
+            { name: "Streeterville", rent: 2700, walk: 91, bike: 79, transit: 83, downtown: 5 },
+            { name: "Old Town", rent: 2500, walk: 90, bike: 82, transit: 79, downtown: 7 },
+            { name: "Bucktown", rent: 2200, walk: 87, bike: 88, transit: 76, downtown: 10 },
+            { name: "Ukrainian Village", rent: 1900, walk: 89, bike: 86, transit: 77, downtown: 11 },
+            { name: "Pilsen", rent: 1500, walk: 83, bike: 81, transit: 72, downtown: 15 },
+            { name: "Hyde Park", rent: 1600, walk: 86, bike: 78, transit: 70, downtown: 20 },
+            { name: "South Loop", rent: 2400, walk: 92, bike: 81, transit: 85, downtown: 3 },
+            { name: "Andersonville", rent: 1800, walk: 85, bike: 84, transit: 68, downtown: 14 },
+            { name: "Uptown", rent: 1700, walk: 87, bike: 82, transit: 74, downtown: 13 },
+            { name: "Bridgeport", rent: 1400, walk: 79, bike: 76, transit: 65, downtown: 16 },
+            { name: "Roscoe Village", rent: 2000, walk: 84, bike: 83, transit: 71, downtown: 11 },
+            { name: "Edgewater", rent: 1650, walk: 82, bike: 80, transit: 69, downtown: 15 },
+            { name: "West Town", rent: 2100, walk: 91, bike: 87, transit: 78, downtown: 10 },
+            { name: "Near North Side", rent: 2600, walk: 95, bike: 83, transit: 87, downtown: 5 },
+            { name: "Humboldt Park", rent: 1350, walk: 80, bike: 79, transit: 67, downtown: 14 },
+            { name: "Albany Park", rent: 1450, walk: 81, bike: 77, transit: 73, downtown: 17 },
+            { name: "Avondale", rent: 1600, walk: 83, bike: 80, transit: 72, downtown: 13 },
+            { name: "Bronzeville", rent: 1550, walk: 78, bike: 75, transit: 68, downtown: 18 }
+        ];
+
+        // Calculate overall score
+        neighborhoods.forEach(n => {
+            n.overall = (
+                (5000 - n.rent) / 5000 * 25 + // Lower rent is better (25% weight)
+                n.walk * 0.25 + // 25% weight
+                n.bike * 0.2 + // 20% weight
+                n.transit * 0.2 + // 20% weight
+                (25 - n.downtown) * 4 // Closer to downtown is better (10% weight, max 25 miles)
+            );
+        });
+
+        const sortBy = document.getElementById('sortBy');
+        const maxRent = document.getElementById('maxRent');
+        const minWalk = document.getElementById('minWalk');
+        const maxRentValue = document.getElementById('maxRentValue');
+        const minWalkValue = document.getElementById('minWalkValue');
+        const grid = document.getElementById('neighborhoodGrid');
+
+        maxRent.addEventListener('input', (e) => {
+            maxRentValue.textContent = e.target.value;
+            renderNeighborhoods();
+        });
+
+        minWalk.addEventListener('input', (e) => {
+            minWalkValue.textContent = e.target.value;
+            renderNeighborhoods();
+        });
+
+        sortBy.addEventListener('change', renderNeighborhoods);
+
+        function renderNeighborhoods() {
+            const sortValue = sortBy.value;
+            const maxRentFilter = parseInt(maxRent.value);
+            const minWalkFilter = parseInt(minWalk.value);
+
+            // Filter neighborhoods
+            let filtered = neighborhoods.filter(n => 
+                n.rent <= maxRentFilter && n.walk >= minWalkFilter
+            );
+
+            // Sort neighborhoods
+            filtered.sort((a, b) => {
+                switch(sortValue) {
+                    case 'rent': return a.rent - b.rent;
+                    case 'rent-desc': return b.rent - a.rent;
+                    case 'walk': return b.walk - a.walk;
+                    case 'bike': return b.bike - a.bike;
+                    case 'transit': return b.transit - a.transit;
+                    case 'downtown': return a.downtown - b.downtown;
+                    case 'overall': return b.overall - a.overall;
+                    default: return 0;
+                }
+            });
+
+            // Update stats
+            document.getElementById('totalNeighborhoods').textContent = filtered.length;
+            if (filtered.length > 0) {
+                const avgRentVal = Math.round(filtered.reduce((sum, n) => sum + n.rent, 0) / filtered.length);
+                const avgWalkVal = Math.round(filtered.reduce((sum, n) => sum + n.walk, 0) / filtered.length);
+                document.getElementById('avgRent').textContent = '$' + avgRentVal;
+                document.getElementById('avgWalk').textContent = avgWalkVal;
+            } else {
+                document.getElementById('avgRent').textContent = '$0';
+                document.getElementById('avgWalk').textContent = '0';
+            }
+
+            // Render cards
+            if (filtered.length === 0) {
+                grid.innerHTML = '<div class="no-results"><h2>No neighborhoods match your criteria</h2><p>Try adjusting your filters</p></div>';
+                return;
+            }
+
+            grid.innerHTML = filtered.map((n, index) => `
+                <div class="neighborhood-card" style="animation-delay: ${index * 0.05}s">
+                    <div class="card-header">
+                        <h3 class="neighborhood-name">${n.name}</h3>
+                        <span class="rank-badge">#${index + 1}</span>
+                    </div>
+                    
+                    <div class="metric">
+                        <div class="metric-label">
+                            <span class="metric-name">Avg Rent</span>
+                            <span class="metric-value">$${n.rent}</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-fill rent" style="width: ${(n.rent / 5000) * 100}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            <span class="metric-name">Walk Score</span>
+                            <span class="metric-value">${n.walk}</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-fill walk" style="width: ${n.walk}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            <span class="metric-name">Bike Score</span>
+                            <span class="metric-value">${n.bike}</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-fill bike" style="width: ${n.bike}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            <span class="metric-name">Transit Score</span>
+                            <span class="metric-value">${n.transit}</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-fill transit" style="width: ${n.transit}%"></div>
+                        </div>
+                    </div>
+
+                    <div class="metric">
+                        <div class="metric-label">
+                            <span class="metric-name">Downtown</span>
+                            <span class="metric-value">${n.downtown} mi</span>
+                        </div>
+                        <div class="metric-bar">
+                            <div class="metric-fill downtown" style="width: ${Math.max(0, 100 - (n.downtown * 4))}%"></div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Initial render
+        renderNeighborhoods();
+    </script>
+</body>
+</html>
